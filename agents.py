@@ -20,10 +20,8 @@ class WorkflowAgents:
     """
     Agents using the OpenAI language model.
     """
-    def __init__(self):
-        config = dotenv_values(".env")
-        api_key = config.get("OPENAI_API_KEY")
-        self.llm = ChatOpenAI(model="gpt-3.5-turbo", api_key=api_key)
+    def __init__(self, openai_api_key: str):
+        self.llm = ChatOpenAI(model="gpt-3.5-turbo", api_key=openai_api_key)
 
     def info_fetcher_agent(self):
         return Agent(

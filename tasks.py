@@ -23,7 +23,7 @@ class WorkflowTasks:
             agent=agent
         )
 
-    def analyze_data_task(self, agent, user_request, context) -> Task:
+    def analyze_data_task(self, agent, user_request, context, sender_email: str) -> Task:
         """Task 2: Analyze data and create JSON action plan"""
         tomorrow = datetime.now() + timedelta(days=1)
         start_time = tomorrow.strftime("%Y-%m-%dT16:00:00")
@@ -32,16 +32,16 @@ class WorkflowTasks:
         return Task(
             description=f"Analyze the provided text to identify the key announcements from the SpaceX launch. Based on the analysis, create a 1-paragraph summary. "
                         f"Then, create a JSON object with two keys: 'email_action' and 'calendar_action'. Make sure to use the recipient's email address for both the email and the calendar event. "
-                        f"The start time for the calendar event is {start_time} and the end time is {end_time}. The user's request was: {user_request}",
+                        f"The start time for the calendar event is {start_time} and the end time is {end_time}. The user's request was: {user_request}. The recipient email is {sender_email}",
             expected_output="A JSON object with the keys 'email_action' and 'calendar_action', containing the summary and the meeting details.",
             agent=agent,
             context=context
         )
 
-    def execute_tasks_task(self, agent, context) -> Task:
+    def execute_tasks_task(self, agent, context, sender_email: str, sender_password: str, google_refresh_token: str) -> Task:
         """Task 3: Execute email and calendar actions"""
         return Task(
-            description="Execute the actions from the JSON plan. You must use the SendEmailTool to send the email and the CreateCalendarEventTool to create the calendar event. Do not simulate the results. Report the exact output from each tool.",
+            description=f"Execute the actions from the JSON plan. You must use the SendEmailTool to send the email and the CreateCalendarEventTool to create the calendar event. Do not simulate the results. Report the exact output from each tool. Use the provided sender_email: {sender_email}, sender_password: {sender_password}, and google_refresh_token: {google_refresh_token} for authentication.",
             expected_output="A report confirming the successful execution of the email and calendar actions, with the exact output from each tool.",
             agent=agent,
             context=context

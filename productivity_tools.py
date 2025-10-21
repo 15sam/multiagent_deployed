@@ -97,6 +97,8 @@ class ScrapeWebsiteTool(BaseTool):
             return f"Error scraping website: {e}"
 
 
+from google_auth_tools import get_calendar_service_from_token
+
 # =========================================================
 # 3️⃣  EMAIL TOOL
 # =========================================================
@@ -105,6 +107,8 @@ class SendEmailToolSchema(BaseModel):
     to: str = Field(..., description="Recipient's email address")
     subject: str = Field(..., description="Email subject line")
     body: str = Field(..., description="Email body content")
+    sender_email: str = Field(..., description="Sender's email address")
+    sender_password: str = Field(..., description="Sender's email password")
 
 
 class SendEmailTool(BaseTool):
@@ -112,24 +116,18 @@ class SendEmailTool(BaseTool):
     description: str = "Send an email using Gmail SMTP."
     args_schema: Type[BaseModel] = SendEmailToolSchema
 
-    def _run(self, to: str, subject: str, body: str) -> str:
+    def _run(self, to: str, subject: str, body: str, sender_email: str, sender_password: str) -> str:
         """Send an email via Gmail SMTP."""
-        sender = os.getenv("EMAIL_SENDER")
-        password = os.getenv("EMAIL_PASSWORD")
-
-        if not sender or not password:
-            return "Error: EMAIL_SENDER or EMAIL_PASSWORD not set in .env file."
-
         message = f"Subject: {subject}\n\n{body}".encode("utf-8")
         context = ssl.create_default_context()
 
         try:
             with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as server:
-                server.login(sender, password)
-                server.sendmail(sender, to, message)
+                server.login(sender_email, sender_password)
+                server.sendmail(sender_email, to, message)
             return f"Email successfully sent to {to}."
         except smtplib.SMTPAuthenticationError:
-            return "Error: SMTP Authentication failed. Please check your EMAIL_SENDER and EMAIL_PASSWORD in the .env file. You may need to use a Gmail App Password."
+            return "Error: SMTP Authentication failed. Please check your email and password. You may need to use a Gmail App Password."
         except Exception as e:
             return f"Error sending email: {e}"
 
@@ -138,38 +136,12 @@ class SendEmailTool(BaseTool):
 # 4️⃣  GOOGLE CALENDAR TOOL
 # =========================================================
 
-SCOPES = ['https://www.googleapis.com/auth/calendar']
-CREDENTIALS_FILE = 'credentials.json'
-TOKEN_FILE = 'token.json'
-
-
-def _get_calendar_service():
-    creds = None
-    if os.path.exists(TOKEN_FILE):
-        creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
-
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            if not os.path.exists(CREDENTIALS_FILE):
-                raise FileNotFoundError(
-                    f"Missing '{CREDENTIALS_FILE}'. Download from Google Cloud Console."
-                )
-            flow = InstalledAppFlow.from_client_secrets_file(CREDENTIALS_FILE, SCOPES)
-            creds = flow.run_local_server(port=0)
-
-        with open(TOKEN_FILE, 'w') as token:
-            token.write(creds.to_json())
-
-    return build('calendar', 'v3', credentials=creds)
-
-
 class CreateCalendarEventToolSchema(BaseModel):
     summary: str = Field(..., description="Event title/summary")
     start_datetime_str: str = Field(..., description="Start datetime in ISO 8601 format (e.g. '2025-10-21T16:00:00')")
     end_datetime_str: str = Field(..., description="End datetime in ISO 8601 format (e.g. '2025-10-21T17:00:00')")
     attendees: List[str] = Field(default_factory=list, description="List of attendee email addresses")
+    google_refresh_token: str = Field(..., description="User's Google refresh token")
 
 
 class CreateCalendarEventTool(BaseTool):
@@ -177,11 +149,14 @@ class CreateCalendarEventTool(BaseTool):
     description: str = "Creates a new event in Google Calendar."
     args_schema: Type[BaseModel] = CreateCalendarEventToolSchema
 
-    def _run(self, summary: str, start_datetime_str: str, end_datetime_str: str, attendees: List[str] = None) -> str:
+    def _run(self, summary: str, start_datetime_str: str, end_datetime_str: str, attendees: List[str] = None, google_refresh_token: str = None) -> str:
         """Creates a Google Calendar event."""
+        if not google_refresh_token:
+            return "Error: Google refresh token is required."
+
         attendees = attendees or []
         try:
-            service = _get_calendar_service()
+            service = get_calendar_service_from_token(google_refresh_token)
             event = {
                 'summary': summary,
                 'start': {'dateTime': start_datetime_str, 'timeZone': 'Asia/Kolkata'},

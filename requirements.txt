@@ -9,3 +9,6 @@ google-auth-httplib2
 google-auth-oauthlib
 streamlit
 langchain-openai
+firebase-admin
+cryptography
+streamlit-oauth

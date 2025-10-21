@@ -1,16 +1,24 @@
-# Virtual Environment
+# Environments
+.env
+.venv
 venv/
 
-# Python cache
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
-# Environment variables
-.env
-
-# Credentials
-credentials.json
-token.json
-
-# VSCode settings
+# IDEs
+.idea/
 .vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Firebase Credentials
+firebase-credentials.json
+
+# Google OAuth Token
+token.json
